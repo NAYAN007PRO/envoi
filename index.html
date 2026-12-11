@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>envoi. — Letters, Written in Flowers</title>
+  <meta name="description" content="An interactive 3D floral atelier where every bouquet is a letter." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script defer src="./vendor/three.min.js"></script>
+  <script defer src="./vendor/gsap.min.js"></script>
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/textures.js"></script>
+  <script defer src="./js/flowers.js"></script>
+  <script defer src="./js/roseIntro.js"></script>
+  <script defer src="./js/silkRibbon.js"></script>
+  <script defer src="./js/petalStorm.js"></script>
+  <script defer src="./js/scene.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body class="is-intro theme-dark" data-slide="0">
+  <!-- Fullscreen WebGL 3D Stage -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle atmospheric vignette & radial bloom overlay -->
+  <div class="stage-atmosphere" aria-hidden="true"></div>
+
+  <!-- Giant Parallax Ghost Watermark behind bouquet & typography -->
+  <div class="ghost-watermark" id="ghost-watermark" aria-hidden="true">
+    <span id="ghost-text">Confession</span>
+  </div>
+
+  <!-- Custom minimal editorial cursor -->
+  <div class="custom-cursor" id="custom-cursor" aria-hidden="true">
+    <span class="cursor-ring"></span>
+    <span class="cursor-label" id="cursor-label"></span>
+  </div>
+
+  <!-- STAGE 0: Preloader & Rose Vortex Intro Overlay -->
+  <section class="intro-overlay" id="intro-overlay" aria-label="Atelier Entrance">
+    <div class="intro-center-ring" id="intro-center-ring">
+      <svg class="intro-progress-svg" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+        <circle class="intro-track" cx="40" cy="40" r="34" />
+        <circle class="intro-progress" id="intro-progress-arc" cx="40" cy="40" r="34" />
+      </svg>
+      <span class="intro-pct" id="intro-pct">00</span>
+    </div>
+
+    <div class="intro-brand">
+      <h1 class="intro-wordmark">envoi.</h1>
+      <p class="intro-tagline">LETTERS, WRITTEN IN FLOWERS — 2026</p>
+      <button type="button" class="intro-enter-btn" id="intro-enter-btn">
+        <span>OPEN THE ATELIER</span>
+        <span class="arrow">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Top Navigation Chrome -->
+  <header class="top-nav" id="top-nav">
+    <button type="button" class="brand-logo" id="brand-logo" title="Return to opening">
+      envoi.
+    </button>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <button type="button" class="nav-link" id="nav-letters-btn">Letters</button>
+      <button type="button" class="nav-link" id="nav-gust-btn">Petal Gust</button>
+      <button type="button" class="nav-link" id="nav-compose-btn">Write a Letter</button>
+      <button type="button" class="nav-link" id="nav-delivery-btn">Delivery</button>
+    </nav>
+
+    <div class="nav-actions">
+      <button type="button" class="icon-btn" id="sound-toggle" aria-label="Toggle ambient sound" title="Ambient wind chime">
+        <span class="sound-bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+      </button>
+      <button type="button" class="bag-btn" id="bag-toggle">
+        <span>Bag</span>
+        <span class="bag-count" id="bag-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage: 6 Bouquet Letters -->
+  <main class="stage-main" id="stage-main">
+    <div class="letter-grid" id="letter-grid">
+      <!-- Left Editorial Copy -->
+      <div class="letter-copy">
+        <div class="letter-eyebrow-wrap">
+          <span class="letter-eyebrow" id="letter-eyebrow">N° 01 &nbsp;—&nbsp; THE CONFESSION</span>
+        </div>
+
+        <h2 class="letter-headline" id="letter-headline">
+          <span class="line-mask"><span class="line-inner" id="hl-line-1">SAY IT</span></span>
+          <span class="line-mask"><span class="line-inner" id="hl-line-2">BEFORE THE</span></span>
+          <span class="line-mask line-italic"><span class="line-inner" id="hl-line-3">petals fall.</span></span>
+        </h2>
+
+        <p class="letter-subtitle" id="letter-subtitle">
+          Some things are braver said in scarlet.
+        </p>
+
+        <div class="letter-cta-row">
+          <button type="button" class="send-letter-btn" id="send-letter-btn">
+            <span class="cta-text">SEND THIS LETTER</span>
+            <span class="cta-price" id="cta-price">€88</span>
+            <span class="cta-circle" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="quick-add-btn" id="quick-add-btn" title="Add bouquet directly to bag">
+            + Add to Bag
+          </button>
+        </div>
+      </div>
+
+      <!-- Center 3D Bouquet Space (visual anchor for canvas & mobile spacer) -->
+      <div class="bouquet-spacer" id="bouquet-spacer" aria-hidden="true">
+        <span class="drag-hint" id="drag-hint">DRAG TO TILT BOUQUET</span>
+      </div>
+
+      <!-- Right Editorial Specs Panel (borderless hairline architecture) -->
+      <aside class="letter-specs" id="letter-specs" aria-label="Bouquet details">
+        <div class="spec-row">
+          <span class="spec-label">STEMS</span>
+          <span class="spec-value" id="spec-stems">Red Naomi, Black Baccara, Ruscus</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">FRAGRANCE</span>
+          <span class="spec-value" id="spec-scent">Velvet Damask &amp; Cedarwood</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">LONGEVITY</span>
+          <span class="spec-value" id="spec-life">8 — 10 Days</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">WRAPPING</span>
+          <span class="spec-value" id="spec-wrap">Ivory Rag Paper &amp; Crimson Silk</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- TWO-STEP FINALE OVERLAY -->
+  <!-- Finale Step 1: Compose & Seal Your Letter -->
+  <section class="finale-stage" id="finale-step-1" aria-hidden="true" aria-label="Compose your floral letter">
+    <div class="finale-shell">
+      <div class="finale-header">
+        <span class="letter-eyebrow">FINALE I &nbsp;—&nbsp; WRITE &amp; SEAL</span>
+        <h2 class="finale-title">
+          Fold your words into <em>living stems.</em>
+        </h2>
+      </div>
+
+      <div class="composer-grid">
+        <!-- Left: Bouquet Picker + Card Customization -->
+        <div class="composer-controls">
+          <div class="control-group">
+            <label class="control-label">01 &nbsp; SELECT YOUR BOUQUET</label>
+            <div class="bouquet-chips" id="finale-bouquet-chips"></div>
+          </div>
+
+          <div class="control-row-2">
+            <div class="control-group">
+              <label class="control-label" for="input-recipient">02 &nbsp; RECIPIENT</label>
+              <input id="input-recipient" type="text" class="editorial-input" placeholder="For Clara..." maxlength="48" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="input-sender">SIGNED BY</label>
+              <input id="input-sender" type="text" class="editorial-input" placeholder="Yours, Julian" maxlength="40" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="input-message">03 &nbsp; THE LETTER</label>
+              <button type="button" class="preset-cycle-btn" id="preset-cycle-btn">Use Poetic Prompt ↻</button>
+            </div>
+            <textarea id="input-message" class="editorial-textarea" rows="3" maxlength="220" placeholder="Some things are braver said in scarlet. Meet me before the light fades."></textarea>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">04 &nbsp; WAX SEAL &amp; SILK RIBBON</label>
+            <div class="seal-options" id="seal-options">
+              <button type="button" class="seal-chip is-active" data-seal="crimson" data-color="#9E1B32">
+                <span class="seal-dot" style="background:#9E1B32"></span>Crimson Wax
+              </button>
+              <button type="button" class="seal-chip" data-seal="blush" data-color="#C88A94">
+                <span class="seal-dot" style="background:#C88A94"></span>Blush Rose
+              </button>
+              <button type="button" class="seal-chip" data-seal="obsidian" data-color="#1E1D21">
+                <span class="seal-dot" style="background:#1E1D21"></span>Noir Ink
+              </button>
+              <button type="button" class="seal-chip" data-seal="gold" data-color="#B89352">
+                <span class="seal-dot" style="background:#B89352"></span>Antique Gold
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Parchment Letter Card Preview -->
+        <div class="composer-preview-wrap">
+          <div class="parchment-card" id="parchment-card">
+            <div class="parchment-ribbon" id="parchment-ribbon"></div>
+            <div class="parchment-meta">
+              <span id="preview-edition">LETTER N° 01</span>
+              <span>PARIS · LONDON · KYOTO</span>
+            </div>
+            <div class="parchment-body">
+              <p class="preview-recipient" id="preview-recipient">For Clara,</p>
+              <p class="preview-message" id="preview-message">
+                Some things are braver said in scarlet. Before the petals fall, know that every room still remembers your warmth.
+              </p>
+              <p class="preview-sender" id="preview-sender">— Yours, always</p>
+            </div>
+            <div class="parchment-footer">
+              <div class="preview-bouquet-summary">
+                <span class="preview-bouquet-name" id="preview-bouquet-name">The Confession</span>
+                <span class="preview-bouquet-price" id="preview-bouquet-price">€88</span>
+              </div>
+              <div class="wax-seal-stamp" id="wax-seal-stamp" aria-hidden="true">
+                <span>e.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="finale-actions">
+            <button type="button" class="seal-dispatch-btn" id="seal-dispatch-btn">
+              <span>SEAL &amp; PREPARE DISPATCH</span>
+              <span class="arrow">→</span>
+            </button>
+            <button type="button" class="text-link-btn" id="back-to-letters-btn">← Back to Bouquet 06</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Finale Step 2: Sealed Dispatch & Closing Manifesto -->
+  <section class="finale-stage finale-dispatch" id="finale-step-2" aria-hidden="true" aria-label="Letter sealed and dispatched">
+    <div class="dispatch-shell">
+      <span class="letter-eyebrow">FINALE II &nbsp;—&nbsp; SEALED IN SILK</span>
+
+      <div class="dispatch-wax-emblem" id="dispatch-wax-emblem">
+        <div class="wax-disc" id="dispatch-wax-disc">
+          <span class="wax-monogram">envoi.</span>
+        </div>
+        <div class="ribbon-tails" aria-hidden="true"></div>
+      </div>
+
+      <h2 class="dispatch-title">
+        Your letter is <em>bound in silk.</em>
+      </h2>
+      <p class="dispatch-copy" id="dispatch-summary-text">
+        Letter N° 01 — The Confession, sealed in crimson wax and wrapped in cotton parchment. Prepared for hand delivery at first light.
+      </p>
+
+      <div class="dispatch-meta-strip">
+        <div>
+          <span class="spec-label">DISPATCH CODE</span>
+          <span class="spec-value" id="dispatch-code">ENV-2026-0419</span>
+        </div>
+        <div>
+          <span class="spec-label">COURIER WINDOW</span>
+          <span class="spec-value">Tomorrow · 08:00 — 11:00</span>
+        </div>
+        <div>
+          <span class="spec-label">ATELIERS</span>
+          <span class="spec-value">Paris · London · Kyoto · NYC</span>
+        </div>
+      </div>
+
+      <div class="dispatch-cta-row">
+        <button type="button" class="send-letter-btn" id="add-sealed-to-bag-btn">
+          <span class="cta-text">PLACE IN ATELIER BAG</span>
+          <span class="cta-price" id="dispatch-price">€88</span>
+          <span class="cta-circle" aria-hidden="true">→</span>
+        </button>
+        <button type="button" class="outline-pill-btn" id="edit-letter-btn">Edit Letter</button>
+        <button type="button" class="outline-pill-btn" id="restart-journey-btn">Replay From 01 ↻</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Chrome: Counter, Gesture Progress & Pagination -->
+  <footer class="bottom-chrome" id="bottom-chrome">
+    <div class="slide-counter">
+      <span class="counter-prefix">N°</span>
+      <span class="counter-current" id="counter-current">01</span>
+      <span class="counter-total" id="counter-total">/ 06</span>
+    </div>
+
+    <div class="gesture-center">
+      <button type="button" class="step-arrow" id="prev-slide-btn" aria-label="Previous letter">←</button>
+      <div class="progress-rail" role="tablist" aria-label="Bouquet letters">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <button type="button" class="step-arrow" id="next-slide-btn" aria-label="Next letter">→</button>
+      <span class="gesture-hint" id="gesture-hint">SCROLL OR SWIPE TO TURN LETTER</span>
+    </div>
+
+    <div class="pagination-dots" id="pagination-dots" aria-label="Jump to letter"></div>
+  </footer>
+
+  <!-- Minimal Letters Index Drawer / Overlay -->
+  <div class="index-overlay" id="index-overlay" aria-hidden="true">
+    <div class="index-panel">
+      <div class="index-header">
+        <span class="letter-eyebrow">THE EDITION — SIX BOUQUET LETTERS</span>
+        <button type="button" class="close-btn" id="close-index-btn" aria-label="Close letters index">✕</button>
+      </div>
+      <div class="index-list" id="index-list"></div>
+    </div>
+  </div>
+
+  <!-- Atelier Bag Drawer -->
+  <aside class="bag-drawer" id="bag-drawer" aria-hidden="true" aria-label="Atelier bag">
+    <div class="bag-header">
+      <span class="letter-eyebrow">ATELIER BAG</span>
+      <button type="button" class="close-btn" id="close-bag-btn" aria-label="Close bag">✕</button>
+    </div>
+    <div class="bag-items" id="bag-items">
+      <p class="bag-empty">Your bag is waiting for a first letter.</p>
+    </div>
+    <div class="bag-footer">
+      <div class="bag-total-row">
+        <span>SUBTOTAL</span>
+        <span id="bag-subtotal">€0</span>
+      </div>
+      <button type="button" class="seal-dispatch-btn full-width" id="checkout-btn">
+        <span>CONFIRM COLD-CHAIN DISPATCH</span>
+        <span class="arrow">→</span>
+      </button>
+      <p class="bag-note" id="bag-confirmation"></p>
+    </div>
+  </aside>
+
+  <!-- Delivery Info Modal -->
+  <div class="modal-backdrop" id="delivery-modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="index-header">
+        <span class="letter-eyebrow">COLD-CHAIN BOTANICAL COURIER</span>
+        <button type="button" class="close-btn" id="close-delivery-btn" aria-label="Close delivery info">✕</button>
+      </div>
+      <h3 class="modal-title">Fresh from dawn flower markets, <em>wrapped at sunrise.</em></h3>
+      <p class="modal-text">
+        Every bouquet is hydrated in bio-cotton stems, folded in heavy ivory rag parchment, and sealed with hand-poured botanical wax. Same-day courier across Paris, London, Kyoto, and New York for orders placed before 14:00.
+      </p>
+      <div class="modal-grid">
+        <div>
+          <span class="spec-label">HYDRATION</span>
+          <span class="spec-value">48-hour linen stem wrap</span>
+        </div>
+        <div>
+          <span class="spec-label">STATIONERY</span>
+          <span class="spec-value">320gsm cotton deckle card</span>
+        </div>
+        <div>
+          <span class="spec-label">RIBBON</span>
+          <span class="spec-value">Bias-cut mulberry silk</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
